@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suite name="Amazon Automation Test Suite" verbose="1" parallel="methods" thread-count="4">
+    
+    <parameter name="browser" value="chrome"/>
+    <parameter name="headless" value="false"/>
+
+    <listeners>
+        <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+    </listeners>
+    
+    <test name="Login Tests">
+        <classes>
+            <class name="com.amazon.automation.runners.TestRunner"/>
+        </classes>
+    </test>
+
+    <!-- <test name="Product Search Tests">
+        <classes>
+            <class name="tests.ProductSearchTests"/>
+        </classes>
+    </test>
+    
+    <test name="Shopping Cart Tests">
+        <classes>
+            <class name="tests.ShoppingCartTests"/>
+        </classes>
+    </test>
+    
+    <test name="Cucumber BDD Tests">
+        <classes>
+            <class name="runners.CucumberTestRunner"/>
+        </classes>
+    </test> -->
+    
+</suite>

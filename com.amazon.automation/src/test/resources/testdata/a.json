@@ -1,0 +1,42 @@
+{
+	"loginCredentials": [
+		{
+			"email": "8886841229",
+			"password": "8886841229",
+			"expectedResult": "success",
+			"testCase": "Valid login credentials"
+		},
+		{
+			"email": "hemanthkumar@gmail.com",
+			"password": "wrongpassword",
+			"expectedResult": "failure",
+			"testCase": "Invalid login credentials"
+		},
+		{
+			"email": "",
+			"password": "password123",
+			"expectedResult": "failure",
+			"testCase": "Empty email field"
+		}
+	],
+	"searchTerms": [
+		{
+			"keyword": "laptop",
+			"category": "Electronics",
+			"expectedMinResults": 50,
+			"sortBy": "price-asc-rank"
+		},
+		{
+			"keyword": "smartphone",
+			"category": "Electronics",
+			"expectedMinResults": 100,
+			"sortBy": "popularity-rank"
+		},
+		{
+			"keyword": "books",
+			"category": "Books",
+			"expectedMinResults": 200,
+			"sortBy": "relevanceblender"
+		}
+	]
+}
