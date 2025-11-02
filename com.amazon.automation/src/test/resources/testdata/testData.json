@@ -1,0 +1,16 @@
+{
+	"loginCredentials": [
+		{
+			"username": "8886841229",
+			"password": "8886841229",
+			"expectedResult": "success"
+		}
+	],
+	"searchTerms": [
+		{
+			"keyword": "MacBook Pro",
+			"sortBy": "price-asc-rank",
+			"productName": "Apple"
+		}
+	]
+}

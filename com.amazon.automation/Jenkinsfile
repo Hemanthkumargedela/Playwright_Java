@@ -1,0 +1,120 @@
+pipeline {
+    agent any
+
+    // Triggering: use SCM polling by default. For real repo use webhook or Multibranch Pipeline.
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+
+    parameters {
+        string(name: 'GIT_URL', defaultValue: 'https://github.com/your-repo/playwright-ecommerce-automation.git', description: 'Repository URL')
+        string(name: 'GIT_BRANCH', defaultValue: 'main', description: 'Branch to build')
+        choice(name: 'BROWSER', choices: ['chromium', 'firefox', 'webkit', 'chrome', 'edge'], description: 'Browser for tests')
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'staging', 'production'], description: 'Deployment environment')
+        booleanParam(name: 'HEADLESS', defaultValue: true, description: 'Run browsers headless')
+        string(name: 'CREDENTIALS_ID', defaultValue: '', description: 'Optional Jenkins credentials ID for Git (leave empty to use anonymous)')
+    }
+
+    environment {
+        MAVEN_OPTS = '-Xmx1024m'
+        TEST_RESULTS = 'target/surefire-reports'
+        EMAIL_TO = 'hemanthkumargedala812@gmail.com'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    echo "Checking out ${params.GIT_URL} (${params.GIT_BRANCH})"
+                    if (params.CREDENTIALS_ID?.trim()) {
+                        checkout([$class: 'GitSCM', branches: [[name: params.GIT_BRANCH]], userRemoteConfigs: [[url: params.GIT_URL, credentialsId: params.CREDENTIALS_ID]]])
+                    } else {
+                        // Use pipeline SCM or plain git
+                        git branch: params.GIT_BRANCH, url: params.GIT_URL
+                    }
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                script {
+                    echo 'Building project with Maven (skip tests)'
+                    if (isUnix()) {
+                        sh 'mvn -B -DskipTests clean package'
+                    } else {
+                        bat 'mvn -B -DskipTests clean package'
+                    }
+                }
+            }
+        }
+
+        stage('Install Playwright Browsers') {
+            steps {
+                script {
+                    echo 'Installing Playwright browsers (downloads may take time)'
+                    if (isUnix()) {
+                        sh 'mvn -B exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install"'
+                    } else {
+                        bat 'mvn -B exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install"'
+                    }
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                script {
+                    echo "Running tests: suite=testng-${params.ENVIRONMENT} on ${params.BROWSER} (headless=${params.HEADLESS})"
+                    def headlessProp = params.HEADLESS ? 'true' : 'false'
+                    if (isUnix()) {
+                        sh "mvn -B test -Dbrowser=${params.BROWSER} -Dheadless=${headlessProp} -DsuiteXmlFile=src/test/resources/testng-${params.ENVIRONMENT}.xml"
+                    } else {
+                        bat "mvn -B test -Dbrowser=${params.BROWSER} -Dheadless=${headlessProp} -DsuiteXmlFile=src/test/resources/testng-${params.ENVIRONMENT}.xml"
+                    }
+                }
+            }
+            post {
+                always {
+                    script {
+                        echo 'Publishing test reports and archiving artifacts'
+                        junit allowEmptyResults: true, testResults: "${env.TEST_RESULTS}/testng-results.xml"
+                        archiveArtifacts artifacts: '${TEST_RESULTS}/**/*', allowEmptyArchive: true
+                        archiveArtifacts artifacts: 'target/screenshots/**/*', allowEmptyArchive: true
+                        publishHTML([allowMissing: true, alwaysLinkToLastBuild: true, keepAll: true, reportDir: 'target/surefire-reports', reportFiles: 'index.html', reportName: 'TestNG Report'])
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                allOf {
+                    branch 'main'
+                }
+            }
+            steps {
+                script {
+                    echo "Deploying to ${params.ENVIRONMENT} (placeholder)"
+                    // Add your deployment steps here (ssh, kubectl, ansible, etc.)
+                    // Example: sh './scripts/deploy.sh ${params.ENVIRONMENT}'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Cleaning workspace'
+            cleanWs()
+        }
+        success {
+            echo 'Build successful'
+            emailext subject: "Playwright CI - SUCCESS (#${env.BUILD_NUMBER})", body: "Build ${env.BUILD_NUMBER} succeeded. See ${env.BUILD_URL}", to: env.EMAIL_TO
+        }
+        failure {
+            echo 'Build failed'
+            emailext subject: "Playwright CI - FAILURE (#${env.BUILD_NUMBER})", body: "Build ${env.BUILD_NUMBER} failed. See ${env.BUILD_URL}", to: env.EMAIL_TO, attachLog: true
+        }
+    }
+}
